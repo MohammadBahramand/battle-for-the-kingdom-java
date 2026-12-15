@@ -2,12 +2,11 @@ package game.item;
  
 import game.character.GameCharacter;
  
-public class HealthPotion implements Item {
+public class HealthPotion extends Item {
     public static final int HEAL_AMOUNT = 30;
- 
-    @Override
-    public String getName() {
-        return "Health Potion";
+
+    public HealthPotion() {
+        super("Health Potion");
     }
  
     @Override
@@ -18,6 +17,10 @@ public class HealthPotion implements Item {
  
     @Override
     public String use(GameCharacter target) {
+        if (!canUse(target)) {
+            return target.getName() + " cannot use a Health Potion right now.";
+        }
+     
         int healed = target.restoreHealth(HEAL_AMOUNT);
         return target.getName() + " drinks a Health Potion and recovers " + healed + " HP";
     }
