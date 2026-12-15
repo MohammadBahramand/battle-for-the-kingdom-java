@@ -8,19 +8,38 @@ public class Cell {
         Obstacle
     }
 
-    private Type type;
+    private final Type type;
     private GameCharacter occupant;
 
     public Cell() {
-        this.type = Cell.Type.Floor;
+        this(Type.Floor);
     }
 
     public Cell(Type type) {
+        if (type == null) {
+            throw new IllegalArgumentException("Cell type cannot be null.");
+        }
         this.type = type;
     }
 
+    public Type getType() {
+        return type;
+    }
+
+    public GameCharacter getOccupant() {
+        return occupant;
+    }
+
+    public boolean isObstacle() {
+        return type == Type.Obstacle;
+    }
+
+    public boolean isOccupied() {
+        return occupant != null;
+    }
+
     public boolean isWalkable() {
-        return type == Type.Floor && occupant == null;
+        return type == Type.Floor && !isOccupied();
     }
 
     public void placeCharacter(GameCharacter character) {
