@@ -1,5 +1,7 @@
 package game;
 
+import game.board.Battlefield;
+import game.board.Position;
 import game.character.GameCharacter;
 import java.util.Queue;
 import java.util.LinkedList;
@@ -39,7 +41,7 @@ public class BattlefieldValidator
     // Checks whether a character can legally move
     // to the requested destination.
     public boolean isValidMove(GameCharacter character,
-                               int newRow, int newCol)
+                               Position destination)
     {
         // The character must exist and be alive.
         if (character == null || !character.isAlive())
@@ -54,15 +56,13 @@ public class BattlefieldValidator
         }
 
         // The destination must be inside the board.
-        if (!battlefield.isInBounds(newRow, newCol))
+        if (!battlefield.isInBounds(destination))
         {
             return false;
         }
 
         Position start = new Position(character.getRow(),
                                       character.getCol());
-
-        Position destination = new Position(newRow, newCol);
 
         // Staying in the same position is allowed.
         if (start.equals(destination))
@@ -71,13 +71,13 @@ public class BattlefieldValidator
         }
 
         // The destination must be empty.
-        if (!battlefield.isEmpty(newRow, newCol))
+        if (!battlefield.isEmpty(destination))
         {
             return false;
         }
 
         // Check the minimum possible movement distance.
-        if (start.distanceTo(destination) >
+        if (distance(start, destination) >
             character.getMoveRange())
         {
             return false;
@@ -106,14 +106,14 @@ public class BattlefieldValidator
 
         // Add the starting position to the queue.
         queue.add(start);
-        visited[start.getRow()][start.getCol()] = true;
+        visited[start.row()][start.col()] = true;
 
         while (!queue.isEmpty())
         {
             Position current = queue.remove();
 
-            int row = current.getRow();
-            int col = current.getCol();
+            int row = current.row();
+            int col = current.col();
 
             // The destination has been reached.
             if (current.equals(destination))
@@ -133,9 +133,10 @@ public class BattlefieldValidator
                 int nextRow = row + direction[0];
                 int nextCol = col + direction[1];
 
+                Position next = new Position(nextRow, nextCol);
+
                 // Skip positions outside the board.
-                if (!battlefield.isInBounds(nextRow,
-                                            nextCol))
+                if (!battlefield.isInBounds(next))
                 {
                     continue;
                 }
@@ -147,7 +148,7 @@ public class BattlefieldValidator
                 }
 
                 // Skip obstacles and occupied squares.
-                if (!battlefield.isEmpty(nextRow, nextCol))
+                if (!battlefield.isEmpty(next))
                 {
                     continue;
                 }
@@ -160,7 +161,7 @@ public class BattlefieldValidator
                     distance[row][col] + 1;
 
                 // Add the new position to the queue.
-                queue.add(new Position(nextRow, nextCol));
+                queue.add(next);
             }
         }
 
@@ -238,13 +239,13 @@ public class BattlefieldValidator
         }
 
         // Diagonal attacks are not allowed.
-        if (!start.isInStraightLine(end))
+        if (!isInStraightLine(start, end))
         {
             return false;
         }
 
         // Check the maximum attack distance.
-        if (start.distanceTo(end) > range)
+        if (distance(start, end) > range)
         {
             return false;
         }
@@ -264,37 +265,35 @@ public class BattlefieldValidator
             return false;
         }
 
-        if (!battlefield.isInBounds(start.getRow(),
-                                    start.getCol())
-            || !battlefield.isInBounds(end.getRow(),
-                                       end.getCol()))
+        if (!battlefield.isInBounds(start)
+            || !battlefield.isInBounds(end))
         {
             return false;
         }
 
         // Only horizontal and vertical lines are allowed.
         if (start.equals(end)
-            || !start.isInStraightLine(end))
+            || !isInStraightLine(start, end))
         {
             return false;
         }
 
         // Determine the direction of the attack.
-        int rowStep = Integer.compare(end.getRow(),
-                                      start.getRow());
+        int rowStep = Integer.compare(end.row(),
+                                      start.row());
 
-        int colStep = Integer.compare(end.getCol(),
-                                      start.getCol());
+        int colStep = Integer.compare(end.col(),
+                                      start.col());
 
         // Begin with the square after the attacker.
-        int row = start.getRow() + rowStep;
-        int col = start.getCol() + colStep;
+        int row = start.row() + rowStep;
+        int col = start.col() + colStep;
 
         // Check every square between start and end.
-        while (row != end.getRow()
-               || col != end.getCol())
+        while (row != end.row()
+               || col != end.col())
         {
-            if (!battlefield.isEmpty(row, col))
+            if (!battlefield.isEmpty(new Position(row, col)))
             {
                 return false;
             }
@@ -305,5 +304,22 @@ public class BattlefieldValidator
 
         // No obstacles or characters block the attack.
         return true;
+    }
+
+    // ---------- Position Helpers ----------
+
+    // Calculates the Manhattan distance between two positions.
+    private int distance(Position first, Position second)
+    {
+        return Math.abs(first.row() - second.row())
+             + Math.abs(first.col() - second.col());
+    }
+
+    // Checks whether two positions share a row or column.
+    private boolean isInStraightLine(Position first,
+                                     Position second)
+    {
+        return first.row() == second.row()
+            || first.col() == second.col();
     }
 }

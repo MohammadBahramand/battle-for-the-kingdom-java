@@ -1,4 +1,6 @@
-import game.*;
+import game.BattlefieldValidator;
+import game.board.Battlefield;
+import game.board.Position;
 import game.character.*;
 
 // Tests movement validation, BFS, attack range,
@@ -34,30 +36,30 @@ public class BattlefieldValidatorTests
 
             Warrior w = new Warrior(1);
 
-            board.placeCharacter(w, 0, 0);
+            board.placeCharacter(w, new Position(0, 0));
 
-            check(validator.isValidMove(w, 0, 1),
+            check(validator.isValidMove(w, new Position(0, 1)),
                   "Valid horizontal movement");
 
-            check(validator.isValidMove(w, 1, 0),
+            check(validator.isValidMove(w, new Position(1, 0)),
                   "Valid vertical movement");
 
-            check(validator.isValidMove(w, 0, 2),
+            check(validator.isValidMove(w, new Position(0, 2)),
                   "Movement at maximum range");
 
-            check(!validator.isValidMove(w, 0, 3),
+            check(!validator.isValidMove(w, new Position(0, 3)),
                   "Movement exceeds range");
 
-            check(validator.isValidMove(w, 0, 0),
+            check(validator.isValidMove(w, new Position(0, 0)),
                   "Staying in the same position");
 
-            check(validator.isValidMove(w, 1, 1),
+            check(validator.isValidMove(w, new Position(1, 1)),
                   "Movement using two perpendicular steps");
 
             check(w.getRow() == 0 && w.getCol() == 0,
                   "Validation does not move the character");
 
-            check(board.getCharacterAt(0, 0) == w,
+            check(board.getCharacterAt(new Position(0, 0)) == w,
                   "Validation does not change the board");
         }
 
@@ -70,18 +72,18 @@ public class BattlefieldValidatorTests
 
             Warrior w = new Warrior(1);
 
-            board.placeCharacter(w, 0, 0);
+            board.placeCharacter(w, new Position(0, 0));
 
-            check(!validator.isValidMove(w, -1, 0),
+            check(!validator.isValidMove(w, new Position(-1, 0)),
                   "Negative row");
 
-            check(!validator.isValidMove(w, 0, -1),
+            check(!validator.isValidMove(w, new Position(0, -1)),
                   "Negative column");
 
-            check(!validator.isValidMove(w, 8, 0),
+            check(!validator.isValidMove(w, new Position(8, 0)),
                   "Row outside battlefield");
 
-            check(!validator.isValidMove(w, 0, 8),
+            check(!validator.isValidMove(w, new Position(0, 8)),
                   "Column outside battlefield");
         }
 
@@ -94,18 +96,18 @@ public class BattlefieldValidatorTests
 
             Archer a = new Archer(1);
 
-            board.placeCharacter(a, 2, 2);
+            board.placeCharacter(a, new Position(2, 2));
 
-            check(!validator.isValidMove(a, 2, 3),
+            check(!validator.isValidMove(a, new Position(2, 3)),
                   "Cannot move onto an obstacle");
 
-            check(!validator.isValidMove(a, 2, 4),
+            check(!validator.isValidMove(a, new Position(2, 4)),
                   "Path around obstacle exceeds range");
 
-            check(validator.isValidMove(a, 3, 4),
+            check(validator.isValidMove(a, new Position(3, 4)),
                   "Valid alternative path around obstacle");
 
-            check(validator.isValidMove(a, 1, 4),
+            check(validator.isValidMove(a, new Position(1, 4)),
                   "BFS finds another valid path");
         }
 
@@ -120,20 +122,20 @@ public class BattlefieldValidatorTests
             Warrior ally = new Warrior(1);
             Warrior enemy = new Warrior(2);
 
-            board.placeCharacter(a, 0, 0);
-            board.placeCharacter(ally, 0, 1);
-            board.placeCharacter(enemy, 1, 0);
+            board.placeCharacter(a, new Position(0, 0));
+            board.placeCharacter(ally, new Position(0, 1));
+            board.placeCharacter(enemy, new Position(1, 0));
 
-            check(!validator.isValidMove(a, 0, 1),
+            check(!validator.isValidMove(a, new Position(0, 1)),
                   "Cannot move onto an ally");
 
-            check(!validator.isValidMove(a, 1, 0),
+            check(!validator.isValidMove(a, new Position(1, 0)),
                   "Cannot move onto an enemy");
 
-            check(!validator.isValidMove(a, 0, 2),
+            check(!validator.isValidMove(a, new Position(0, 2)),
                   "Cannot pass through occupied squares");
 
-            check(!validator.isValidMove(a, 1, 1),
+            check(!validator.isValidMove(a, new Position(1, 1)),
                   "Character has no available path");
         }
 
@@ -146,16 +148,20 @@ public class BattlefieldValidatorTests
 
             Warrior w = new Warrior(1);
 
-            check(!validator.isValidMove(null, 0, 1),
+            check(!validator.isValidMove(null, new Position(0, 1)),
                   "Null character cannot move");
 
-            check(!validator.isValidMove(w, 0, 1),
+            check(!validator.isValidMove(w, new Position(0, 1)),
                   "Character must be on battlefield");
 
-            board.placeCharacter(w, 0, 0);
+            board.placeCharacter(w, new Position(0, 0));
+
+            check(!validator.isValidMove(w, null),
+                  "Null destination is invalid");
+
             w.takeDamage(100);
 
-            check(!validator.isValidMove(w, 0, 1),
+            check(!validator.isValidMove(w, new Position(0, 1)),
                   "Eliminated character cannot move");
         }
 
@@ -169,18 +175,18 @@ public class BattlefieldValidatorTests
             Warrior w = new Warrior(1);
             Warrior enemy = new Warrior(2);
 
-            board.placeCharacter(w, 0, 0);
-            board.placeCharacter(enemy, 0, 1);
+            board.placeCharacter(w, new Position(0, 0));
+            board.placeCharacter(enemy, new Position(0, 1));
 
             check(validator.isValidAttack(w, enemy),
                   "Valid adjacent attack");
 
-            board.moveCharacter(enemy, 0, 2);
+            board.moveCharacter(enemy, new Position(0, 2));
 
             check(!validator.isValidAttack(w, enemy),
                   "Warrior attack exceeds range");
 
-            board.moveCharacter(enemy, 1, 1);
+            board.moveCharacter(enemy, new Position(1, 1));
 
             check(!validator.isValidAttack(w, enemy),
                   "Diagonal attack is invalid");
@@ -196,8 +202,8 @@ public class BattlefieldValidatorTests
             Archer a = new Archer(1);
             Warrior enemy = new Warrior(2);
 
-            board.placeCharacter(a, 0, 0);
-            board.placeCharacter(enemy, 0, 3);
+            board.placeCharacter(a, new Position(0, 0));
+            board.placeCharacter(enemy, new Position(0, 3));
 
             check(validator.isValidAttack(a, enemy),
                   "Archer horizontal attack");
@@ -205,17 +211,17 @@ public class BattlefieldValidatorTests
             check(validator.isInAttackRange(a, enemy, 3),
                   "Power Shot within range");
 
-            board.moveCharacter(enemy, 3, 0);
+            board.moveCharacter(enemy, new Position(3, 0));
 
             check(validator.isValidAttack(a, enemy),
                   "Archer vertical attack");
 
-            board.moveCharacter(enemy, 0, 4);
+            board.moveCharacter(enemy, new Position(0, 4));
 
             check(!validator.isValidAttack(a, enemy),
                   "Archer attack exceeds range");
 
-            board.moveCharacter(enemy, 1, 1);
+            board.moveCharacter(enemy, new Position(1, 1));
 
             check(!validator.isValidAttack(a, enemy),
                   "Archer cannot attack diagonally");
@@ -231,8 +237,8 @@ public class BattlefieldValidatorTests
             Archer a = new Archer(1);
             Warrior enemy = new Warrior(2);
 
-            board.placeCharacter(a, 2, 2);
-            board.placeCharacter(enemy, 2, 4);
+            board.placeCharacter(a, new Position(2, 2));
+            board.placeCharacter(enemy, new Position(2, 4));
 
             check(!validator.isValidAttack(a, enemy),
                   "Obstacle blocks ranged attack");
@@ -252,9 +258,9 @@ public class BattlefieldValidatorTests
             Warrior ally = new Warrior(1);
             Warrior enemy = new Warrior(2);
 
-            board.placeCharacter(a, 0, 0);
-            board.placeCharacter(ally, 0, 1);
-            board.placeCharacter(enemy, 0, 3);
+            board.placeCharacter(a, new Position(0, 0));
+            board.placeCharacter(ally, new Position(0, 1));
+            board.placeCharacter(enemy, new Position(0, 3));
 
             check(!validator.isValidAttack(a, enemy),
                   "Character blocks ranged attack");
@@ -276,9 +282,9 @@ public class BattlefieldValidatorTests
             Archer ally = new Archer(1);
             Warrior enemy = new Warrior(2);
 
-            board.placeCharacter(w, 0, 0);
-            board.placeCharacter(ally, 0, 1);
-            board.placeCharacter(enemy, 1, 0);
+            board.placeCharacter(w, new Position(0, 0));
+            board.placeCharacter(ally, new Position(0, 1));
+            board.placeCharacter(enemy, new Position(1, 0));
 
             check(!validator.isValidAttack(w, ally),
                   "Friendly fire is invalid");
@@ -326,6 +332,15 @@ public class BattlefieldValidatorTests
                       new Position(2, 2),
                       new Position(2, 4)),
                   "Obstacle blocks line of sight");
+
+            check(!validator.hasClearLineOfSight(
+                      null, new Position(0, 1)),
+                  "Null line start is invalid");
+
+            check(!validator.hasClearLineOfSight(
+                      new Position(0, 0),
+                      new Position(8, 0)),
+                  "Off-board line end is invalid");
         }
 
         // ---------- Test results ----------

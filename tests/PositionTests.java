@@ -1,7 +1,8 @@
-import game.Position;
+import game.board.Position;
+import game.board.Battlefield;
 
-// Tests the Position class, including coordinates,
-// distance, straight lines, equality, and display.
+// Tests the Position record, including coordinates,
+// equality, hash codes, display, and board boundaries.
 
 public class PositionTests
 {
@@ -24,47 +25,42 @@ public class PositionTests
 
     public static void main(String[] args)
     {
-        // ---------- Constructor and getters ----------
+        // ---------- Constructor and accessors ----------
         {
             Position p = new Position(2, 3);
 
-            check(p.getRow() == 2, "Correct row");
-            check(p.getCol() == 3, "Correct column");
+            check(p.row() == 2, "Correct row");
+
+            check(p.col() == 3, "Correct column");
         }
 
-        // ---------- Manhattan distance ----------
+        // ---------- Board boundaries ----------
         {
-            Position p1 = new Position(0, 0);
-            Position p2 = new Position(2, 3);
+            Battlefield board = new Battlefield();
 
-            check(p1.distanceTo(p2) == 5,
-                  "Manhattan distance");
+            check(board.isInBounds(new Position(0, 0)),
+                  "First square");
 
-            check(p2.distanceTo(p1) == 5,
-                  "Distance in reverse direction");
+            check(board.isInBounds(new Position(7, 7)),
+                  "Last square");
 
-            check(p1.distanceTo(p1) == 0,
-                  "Distance to the same position");
+            check(!board.isInBounds(new Position(-1, 0)),
+                  "Negative row");
 
-            check(p1.distanceTo(new Position(0, 3)) == 3,
-                  "Horizontal distance");
+            check(!board.isInBounds(new Position(0, -1)),
+                  "Negative column");
 
-            check(p1.distanceTo(new Position(3, 0)) == 3,
-                  "Vertical distance");
-        }
+            check(!board.isInBounds(new Position(8, 0)),
+                  "Row outside board");
 
-        // ---------- Straight line ----------
-        {
-            Position p = new Position(2, 2);
+            check(!board.isInBounds(new Position(0, 8)),
+                  "Column outside board");
 
-            check(p.isInStraightLine(new Position(2, 5)),
-                  "Same row");
+            check(!board.isInBounds(null),
+                  "Null position");
 
-            check(p.isInStraightLine(new Position(5, 2)),
-                  "Same column");
-
-            check(!p.isInStraightLine(new Position(3, 3)),
-                  "Diagonal positions");
+            check(!new Position(2, 3).equals(new Position(2, 4)),
+                  "Different columns");
         }
 
         // ---------- Equality ----------
@@ -73,13 +69,17 @@ public class PositionTests
             Position p2 = new Position(2, 3);
             Position p3 = new Position(3, 2);
 
-            check(p1.equals(p2), "Equal coordinates");
+            check(p1.equals(p2),
+                  "Equal coordinates");
 
-            check(!p1.equals(p3), "Different coordinates");
+            check(!p1.equals(p3),
+                  "Different coordinates");
 
-            check(p1.equals(p1), "Same object");
+            check(p1.equals(p1),
+                  "Same object");
 
-            check(!p1.equals(null), "Null comparison");
+            check(!p1.equals(null),
+                  "Null comparison");
 
             check(!p1.equals("Position"),
                   "Different object type");
@@ -92,7 +92,7 @@ public class PositionTests
         {
             Position p = new Position(2, 3);
 
-            check(p.toString().equals("(2, 3)"),
+            check(p.toString().equals("Position[row=2, col=3]"),
                   "Correct position format");
         }
 
