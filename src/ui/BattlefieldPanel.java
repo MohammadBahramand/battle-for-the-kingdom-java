@@ -1,8 +1,8 @@
 package ui;
 
+import game.Game;
 import game.board.Battlefield;
 import game.board.Position;
-import game.character.GameCharacter;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -12,6 +12,7 @@ import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.function.Consumer;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
@@ -21,57 +22,54 @@ public class BattlefieldPanel extends JPanel {
     private static final int BOARD_SIZE = Battlefield.SIZE;
     private static final int PADDING = 20;
     private static final int COORDINATE_SPACE = 28;
-    private static final Color LIGHT_CELL = new Color(250, 248, 242);
-    private static final Color DARK_CELL = new Color(232, 228, 216);
+    private static final Color REACHABLE_CELL = new Color(207, 239, 210);
     private static final Color GRID = new Color(164, 159, 146);
     private static final Color PLAYER_ONE = new Color(38, 76, 126);
     private static final Color PLAYER_TWO = new Color(151, 52, 54);
     private static final Color SELECTED_CELL = new Color(255, 226, 151);
+    private static final Color OBSTACLE = new Color(119, 114, 104);
 
-    static final String SELECTED_POSITION_PROPERTY = "selectedPosition";
+    private Game.Snapshot snapshot;
+    private boolean showMoveDestinations;
 
-    private final Battlefield battlefield;
-    private Position selectedPosition;
-
-    public BattlefieldPanel(Battlefield battlefield) {
-        this.battlefield = battlefield;
+    public BattlefieldPanel(Game.Snapshot snapshot, Consumer<Position> onSquarePressed) {
+        this.snapshot = snapshot;
         setBackground(new Color(244, 242, 236));
         setForeground(new Color(75, 73, 66));
         setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
         getAccessibleContext().setAccessibleName("Battlefield");
         getAccessibleContext().setAccessibleDescription(
-                "8 by 8 board. Uppercase blue markers are Player 1; lowercase red markers are Player 2.");
+                "8 by 8 board. Blue markers are Player 1; red markers are Player 2. "
+                        + "Each marker shows the character's initial and current HP.");
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent event) {
                 if (SwingUtilities.isLeftMouseButton(event)) {
-                    selectCellAt(event.getX(), event.getY());
+                    Position square = squareAt(event.getX(), event.getY());
+                    if (square != null) {
+                        onSquarePressed.accept(square);
+                    }
                 }
             }
         });
     }
 
-    GameCharacter getSelectedCharacter() {
-        if (selectedPosition == null) {
-            return null;
-        }
-        GameCharacter character = battlefield.getCharacterAt(selectedPosition);
-        return character != null && character.isAlive() ? character : null;
+    public void render(Game.Snapshot state, boolean showMoveDestinations) {
+        snapshot = state;
+        this.showMoveDestinations = showMoveDestinations;
+        repaint();
     }
 
-    private void selectCellAt(int x, int y) {
+    private Position squareAt(int x, int y) {
         BoardLayout layout = boardLayout();
         int relativeX = x - layout.left();
         int relativeY = y - layout.top();
         int size = BOARD_SIZE * layout.cellSize();
         if (relativeX < 0 || relativeY < 0 || relativeX >= size || relativeY >= size) {
-            return;
+            return null;
         }
 
-        Position previous = selectedPosition;
-        selectedPosition = new Position(relativeY / layout.cellSize(), relativeX / layout.cellSize());
-        firePropertyChange(SELECTED_POSITION_PROPERTY, previous, selectedPosition);
-        repaint();
+        return new Position(relativeY / layout.cellSize(), relativeX / layout.cellSize());
     }
 
     private BoardLayout boardLayout() {
@@ -105,14 +103,22 @@ public class BattlefieldPanel extends JPanel {
 
         Graphics2D g = (Graphics2D) graphics.create();
         try {
-            for (int row = 0; row < BOARD_SIZE; row++) {
-                for (int col = 0; col < BOARD_SIZE; col++) {
-                    g.setColor((row + col) % 2 == 0 ? LIGHT_CELL : DARK_CELL);
-                    g.fillRect(left + col * cellSize, top + row * cellSize,
-                            cellSize, cellSize);
+            g.setColor(Color.WHITE);
+            g.fillRect(left, top, boardSize, boardSize);
+            if (showMoveDestinations) {
+                g.setColor(REACHABLE_CELL);
+                for (Position destination : snapshot.moveDestinations()) {
+                    g.fillRect(left + destination.col() * cellSize,
+                            top + destination.row() * cellSize, cellSize, cellSize);
                 }
             }
 
+            g.setColor(OBSTACLE);
+            for (Position obstacle : snapshot.obstacles()) {
+                g.fillRect(left + obstacle.col() * cellSize,
+                        top + obstacle.row() * cellSize, cellSize, cellSize);
+            }
+            Position selectedPosition = snapshot.selectedPosition();
             if (selectedPosition != null) {
                 g.setColor(SELECTED_CELL);
                 g.fillRect(left + selectedPosition.col() * cellSize,
@@ -150,27 +156,30 @@ public class BattlefieldPanel extends JPanel {
 
     private void drawCharacters(Graphics2D g, int left, int top, int cellSize) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setFont(getFont().deriveFont(Font.BOLD, Math.max(1, cellSize * 0.37f)));
-        FontMetrics metrics = g.getFontMetrics();
         int diameter = Math.max(1, cellSize * 3 / 4);
+        Font roleFont = getFont().deriveFont(Font.BOLD, Math.max(1, diameter * 0.43f));
+        Font healthFont = getFont().deriveFont(Font.BOLD, Math.max(1, diameter * 0.34f));
+        int textOffset = Math.round(diameter * 0.20f);
 
-        for (int row = 0; row < BOARD_SIZE; row++) {
-            for (int col = 0; col < BOARD_SIZE; col++) {
-                GameCharacter character = battlefield.getCharacterAt(new Position(row, col));
-                if (character == null || !character.isAlive()) {
-                    continue;
-                }
+        for (Game.CharacterState character : snapshot.characters()) {
+            int centerX = left + character.position().col() * cellSize + cellSize / 2;
+            int centerY = top + character.position().row() * cellSize + cellSize / 2;
+            g.setColor(character.owner() == 1 ? PLAYER_ONE : PLAYER_TWO);
+            g.fillOval(centerX - diameter / 2, centerY - diameter / 2, diameter, diameter);
 
-                int centerX = left + col * cellSize + cellSize / 2;
-                int centerY = top + row * cellSize + cellSize / 2;
-                g.setColor(character.getOwner() == 1 ? PLAYER_ONE : PLAYER_TWO);
-                g.fillOval(centerX - diameter / 2, centerY - diameter / 2, diameter, diameter);
-
-                String symbol = String.valueOf(character.getSymbol());
-                g.setColor(Color.WHITE);
-                g.drawString(symbol, centerX - metrics.stringWidth(symbol) / 2,
-                        centerY + (metrics.getAscent() - metrics.getDescent()) / 2);
-            }
+            char initial = character.type().charAt(0);
+            String symbol = String.valueOf(character.owner() == 1 ? initial : Character.toLowerCase(initial));
+            g.setColor(Color.WHITE);
+            g.setFont(roleFont);
+            drawCentered(g, symbol, centerX, centerY - textOffset);
+            g.setFont(healthFont);
+            drawCentered(g, Integer.toString(character.health()), centerX, centerY + textOffset);
         }
+    }
+
+    private void drawCentered(Graphics2D g, String text, int centerX, int centerY) {
+        FontMetrics metrics = g.getFontMetrics();
+        g.drawString(text, centerX - metrics.stringWidth(text) / 2,
+                centerY + (metrics.getAscent() - metrics.getDescent()) / 2);
     }
 }

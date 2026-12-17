@@ -37,8 +37,7 @@ public class Archer extends GameCharacter
     }
 
     // endTurn (override)
-    // The Game calls this at the END of every one of this player's turns,
-    // for all of that player's characters (not just the one that acted).
+    // The Game calls this when the Archer ends its own turn by acting or passing.
     //
     // Why the cooldown starts at 3 and not 2:
     //   Turn 1: use Power Shot -> cooldown = 3 -> end of turn 1 -> 2

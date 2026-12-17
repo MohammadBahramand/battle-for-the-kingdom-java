@@ -1,5 +1,7 @@
 package game.character;
 
+import game.item.Inventory;
+
 // GameCharacter: the ABSTRACT base class for Warrior, Archer, and Mage.
 // It holds everything all three have in common (health, attack, movement,
 // position, Defend) and declares the special ability as abstract methods
@@ -30,10 +32,9 @@ public abstract class GameCharacter
     private int col;
     private boolean defending;        // true after the Defend action, until hit or next turn starts
 
-    // TODO: once Inventory.java is written by the items person, add these two lines
-    // (plus "import game.item.Inventory;" at the top):
-    //   private final Inventory inventory = new Inventory();   // composition: a character HAS an inventory
-    //   public Inventory getInventory() { return inventory; }
+    private final Inventory inventory = new Inventory();
+
+    public Inventory getInventory() { return inventory; }
 
     // ---------- Constructor ----------
     // "protected" = only subclasses (Warrior, Archer, Mage) can call it, through super(...).
@@ -201,8 +202,8 @@ public abstract class GameCharacter
     }
 
     // ---------- Turn hooks ----------
-    // The Game calls startTurn() on each of the current player's characters when
-    // their turn begins, and endTurn() on each of them when it ends.
+    // The Game calls startTurn() before this character's first valid move or action
+    // and endTurn() after its action or pass.
     // Base startTurn() makes Defend expire ("at the beginning of that character's next turn").
     // Subclasses override these: Warrior for Shield, Archer for the Power Shot cooldown.
     public void startTurn()

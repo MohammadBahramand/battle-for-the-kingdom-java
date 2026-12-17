@@ -55,7 +55,7 @@ public class Mage extends GameCharacter
         {
             throw new ActionNotAllowedException("Heal can't target enemy characters.");
         }
-        if (!target.isAlive())
+        if (target == null || !target.isAlive())
         {
             throw new ActionNotAllowedException("Heal can't revive eliminated characters.");
         }
@@ -63,7 +63,7 @@ public class Mage extends GameCharacter
 
         int healAmount = target.restoreHealth(HEAL_AMOUNT);
         healsRemaining--;
-        if (target.getName() == "Mage") {
+        if (target == this) {
             return "Player " + getOwner() + "'s Mage heals themselves for " + healAmount + " health.";
         } else {
             return "Player " + getOwner() + "'s Mage heals their "+ target.getName() + " for " + healAmount + " health.";
