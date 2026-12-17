@@ -4,6 +4,7 @@ import game.Game;
 import game.board.Position;
 import game.character.SpecialTarget;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
@@ -11,6 +12,7 @@ import java.util.List;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -20,6 +22,8 @@ import javax.swing.KeyStroke;
 
 public class GameFrame extends JFrame {
     private static final long serialVersionUID = 1L;
+    private static final Color MOVE_HIGHLIGHT = new Color(207, 239, 210);
+    private static final Color ATTACK_HIGHLIGHT = new Color(255, 201, 201);
 
     /** Player requests emitted by the Swing view. */
     public interface Actions {
@@ -171,9 +175,11 @@ public class GameFrame extends JFrame {
         for (int index = 0; index < items.size(); index++) {
             choices[index] = (index + 1) + ". " + items.get(index);
         }
-        Object choice = JOptionPane.showInputDialog(this, "Choose an item.", title,
-                JOptionPane.PLAIN_MESSAGE, null, choices, choices[0]);
-        return List.of(choices).indexOf(choice == null ? "" : choice);
+        JComboBox<String> picker = new JComboBox<>(choices);
+        Object[] buttons = {"OK", "Cancel"};
+        int result = JOptionPane.showOptionDialog(this, new Object[] {"Choose an item.", picker}, title,
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE, null, buttons, buttons[0]);
+        return result == JOptionPane.OK_OPTION ? picker.getSelectedIndex() : -1;
     }
 
     private Game.CharacterState selectedCharacter() {
@@ -183,7 +189,15 @@ public class GameFrame extends JFrame {
     }
 
     private void refreshView() {
-        board.render(snapshot, targetMode == TargetMode.MOVE);
+        if (targetMode == TargetMode.MOVE) {
+            board.render(snapshot, snapshot.moveDestinations(), MOVE_HIGHLIGHT);
+        } else if (targetMode == TargetMode.ATTACK) {
+            board.render(snapshot, snapshot.attackSquares(), ATTACK_HIGHLIGHT);
+        } else if (targetMode == TargetMode.SKILL) {
+            board.render(snapshot, snapshot.specialAttackSquares(), ATTACK_HIGHLIGHT);
+        } else {
+            board.render(snapshot, List.of(), Color.WHITE);
+        }
         Game.CharacterState selected = selectedCharacter();
         boolean acting = selected != null;
         move.setEnabled(snapshot.phase() == Game.Phase.MOVE_OR_ACT);

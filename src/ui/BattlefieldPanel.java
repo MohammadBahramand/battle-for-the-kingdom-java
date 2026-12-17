@@ -12,6 +12,7 @@ import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -22,7 +23,6 @@ public class BattlefieldPanel extends JPanel {
     private static final int BOARD_SIZE = Battlefield.SIZE;
     private static final int PADDING = 20;
     private static final int COORDINATE_SPACE = 28;
-    private static final Color REACHABLE_CELL = new Color(207, 239, 210);
     private static final Color GRID = new Color(164, 159, 146);
     private static final Color PLAYER_ONE = new Color(38, 76, 126);
     private static final Color PLAYER_TWO = new Color(151, 52, 54);
@@ -30,7 +30,8 @@ public class BattlefieldPanel extends JPanel {
     private static final Color OBSTACLE = new Color(119, 114, 104);
 
     private Game.Snapshot snapshot;
-    private boolean showMoveDestinations;
+    private List<Position> highlightedSquares = List.of();
+    private Color highlightColor = Color.WHITE;
 
     public BattlefieldPanel(Game.Snapshot snapshot, Consumer<Position> onSquarePressed) {
         this.snapshot = snapshot;
@@ -54,9 +55,10 @@ public class BattlefieldPanel extends JPanel {
         });
     }
 
-    public void render(Game.Snapshot state, boolean showMoveDestinations) {
+    public void render(Game.Snapshot state, List<Position> highlightedSquares, Color highlightColor) {
         snapshot = state;
-        this.showMoveDestinations = showMoveDestinations;
+        this.highlightedSquares = highlightedSquares;
+        this.highlightColor = highlightColor;
         repaint();
     }
 
@@ -105,12 +107,10 @@ public class BattlefieldPanel extends JPanel {
         try {
             g.setColor(Color.WHITE);
             g.fillRect(left, top, boardSize, boardSize);
-            if (showMoveDestinations) {
-                g.setColor(REACHABLE_CELL);
-                for (Position destination : snapshot.moveDestinations()) {
-                    g.fillRect(left + destination.col() * cellSize,
-                            top + destination.row() * cellSize, cellSize, cellSize);
-                }
+            g.setColor(highlightColor);
+            for (Position square : highlightedSquares) {
+                g.fillRect(left + square.col() * cellSize,
+                        top + square.row() * cellSize, cellSize, cellSize);
             }
 
             g.setColor(OBSTACLE);

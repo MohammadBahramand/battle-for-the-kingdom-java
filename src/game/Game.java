@@ -33,11 +33,14 @@ public final class Game {
 
     public record Snapshot(int boardSize, List<Position> obstacles, List<CharacterState> characters,
                            int currentPlayer, int turnNumber, Phase phase,
-                           Position selectedPosition, Integer winner, List<Position> moveDestinations) {
+                           Position selectedPosition, Integer winner, List<Position> moveDestinations,
+                           List<Position> attackSquares, List<Position> specialAttackSquares) {
         public Snapshot {
             obstacles = List.copyOf(obstacles);
             characters = List.copyOf(characters);
             moveDestinations = List.copyOf(moveDestinations);
+            attackSquares = List.copyOf(attackSquares);
+            specialAttackSquares = List.copyOf(specialAttackSquares);
         }
     }
 
@@ -183,15 +186,33 @@ public final class Game {
     public Snapshot snapshot() {
         List<Position> obstacles = new ArrayList<>();
         List<Position> moveDestinations = new ArrayList<>();
+        List<Position> attackSquares = new ArrayList<>();
+        List<Position> specialAttackSquares = new ArrayList<>();
         Position selectedPosition = selected == null ? null : positionOf(selected);
+        boolean showSpecialRange = selected != null && selected.getSpecialTarget() == SpecialTarget.ENEMY
+                && specialAvailable(selected);
         for (int row = 0; row < Battlefield.SIZE; row++) {
             for (int col = 0; col < Battlefield.SIZE; col++) {
                 Position position = new Position(row, col);
                 if (battlefield.isObstacle(position)) {
                     obstacles.add(position);
-                } else if (phase == Phase.MOVE_OR_ACT && !position.equals(selectedPosition)
+                    continue;
+                }
+                if (phase == Phase.MOVE_OR_ACT && !position.equals(selectedPosition)
                         && validator.isValidMove(selected, position)) {
                     moveDestinations.add(position);
+                }
+                if (selected != null) {
+                    GameCharacter occupant = battlefield.getCharacterAt(position);
+                    if (occupant == null || (occupant.isAlive() && selected.isEnemyOf(occupant))) {
+                        if (validator.isAttackSquareInRange(selected, position, selected.getAttackRange())) {
+                            attackSquares.add(position);
+                        }
+                        if (showSpecialRange
+                                && validator.isAttackSquareInRange(selected, position, selected.getSpecialRange())) {
+                            specialAttackSquares.add(position);
+                        }
+                    }
                 }
             }
         }
@@ -200,7 +221,7 @@ public final class Game {
                 .map(this::characterState)
                 .toList();
         return new Snapshot(Battlefield.SIZE, obstacles, onBoard, currentPlayer,
-                turnNumber, phase, selectedPosition, winner, moveDestinations);
+                turnNumber, phase, selectedPosition, winner, moveDestinations, attackSquares, specialAttackSquares);
     }
 
     private void requireActionPhase() {

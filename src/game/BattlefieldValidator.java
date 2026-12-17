@@ -210,18 +210,19 @@ public class BattlefieldValidator
                                    GameCharacter target,
                                    int range)
     {
-        if (attacker == null || target == null)
+        if (target == null || !target.isAlive() || !battlefield.isOnBoard(target))
         {
             return false;
         }
 
-        if (!attacker.isAlive() || !target.isAlive())
-        {
-            return false;
-        }
+        return isAttackSquareInRange(attacker, new Position(target.getRow(), target.getCol()), range);
+    }
 
-        if (!battlefield.isOnBoard(attacker)
-            || !battlefield.isOnBoard(target))
+    // Checks the same attack geometry for empty squares and occupied squares.
+    public boolean isAttackSquareInRange(GameCharacter attacker, Position end, int range)
+    {
+        if (attacker == null || !attacker.isAlive() || !battlefield.isOnBoard(attacker)
+            || !battlefield.isInBounds(end) || battlefield.isObstacle(end))
         {
             return false;
         }
@@ -229,28 +230,7 @@ public class BattlefieldValidator
         Position start = new Position(attacker.getRow(),
                                       attacker.getCol());
 
-        Position end = new Position(target.getRow(),
-                                    target.getCol());
-
-        // Attacking the same square is not allowed.
-        if (start.equals(end))
-        {
-            return false;
-        }
-
-        // Diagonal attacks are not allowed.
-        if (!isInStraightLine(start, end))
-        {
-            return false;
-        }
-
-        // Check the maximum attack distance.
-        if (distance(start, end) > range)
-        {
-            return false;
-        }
-
-        return hasClearLineOfSight(start, end);
+        return distance(start, end) <= range && hasClearLineOfSight(start, end);
     }
 
     // ---------- Line of Sight ----------
