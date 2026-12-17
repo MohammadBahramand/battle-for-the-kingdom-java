@@ -12,7 +12,7 @@ public class HealthPotion extends Item {
     @Override
     public boolean canUse(GameCharacter target) {
         // character should be alive and not at full health
-        return target.isAlive() && !target.isAtFullHealth();
+        return target.isAlive() && !target.isFullHealth();
     }
  
     @Override
