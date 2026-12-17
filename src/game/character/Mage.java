@@ -10,7 +10,7 @@ public class Mage extends GameCharacter
 
     public Mage(int owner)
     {
-        super("Mage", "Mage", owner, 50, 30, 2, 2);
+        super("Mage", "Mage", owner, 60, 30, 2, 1);
     }
     
 
