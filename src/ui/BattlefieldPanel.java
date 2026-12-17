@@ -1,5 +1,8 @@
 package ui;
 
+import game.board.Battlefield;
+import game.board.Position;
+import game.character.GameCharacter;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -9,23 +12,28 @@ import java.awt.Insets;
 import java.awt.RenderingHints;
 import javax.swing.JPanel;
 
-/** Static board preview; no gameplay state or input handling yet. */
+/** Draws the current occupants of a battlefield. */
 public class BattlefieldPanel extends JPanel {
     private static final long serialVersionUID = 1L;
-    private static final int BOARD_SIZE = 8;
+    private static final int BOARD_SIZE = Battlefield.SIZE;
     private static final int PADDING = 20;
     private static final int COORDINATE_SPACE = 28;
     private static final Color LIGHT_CELL = new Color(250, 248, 242);
     private static final Color DARK_CELL = new Color(232, 228, 216);
     private static final Color GRID = new Color(164, 159, 146);
+    private static final Color PLAYER_ONE = new Color(38, 76, 126);
+    private static final Color PLAYER_TWO = new Color(151, 52, 54);
 
-    public BattlefieldPanel() {
+    private final Battlefield battlefield;
+
+    public BattlefieldPanel(Battlefield battlefield) {
+        this.battlefield = battlefield;
         setBackground(new Color(244, 242, 236));
         setForeground(new Color(75, 73, 66));
         setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
-        getAccessibleContext().setAccessibleName("Empty battlefield");
+        getAccessibleContext().setAccessibleName("Battlefield");
         getAccessibleContext().setAccessibleDescription(
-                "8 by 8 empty board. Rows and columns run from 0 to 7, starting at the top left.");
+                "8 by 8 board. Uppercase blue markers are Player 1; lowercase red markers are Player 2.");
     }
 
     @Override
@@ -81,8 +89,35 @@ public class BattlefieldPanel extends JPanel {
                         left - COORDINATE_SPACE / 2 - metrics.stringWidth(label) / 2,
                         centerY + baselineOffset);
             }
+            drawCharacters(g, left, top, cellSize);
         } finally {
             g.dispose();
+        }
+    }
+
+    private void drawCharacters(Graphics2D g, int left, int top, int cellSize) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setFont(getFont().deriveFont(Font.BOLD, Math.max(1, cellSize * 0.37f)));
+        FontMetrics metrics = g.getFontMetrics();
+        int diameter = Math.max(1, cellSize * 3 / 4);
+
+        for (int row = 0; row < BOARD_SIZE; row++) {
+            for (int col = 0; col < BOARD_SIZE; col++) {
+                GameCharacter character = battlefield.getCharacterAt(new Position(row, col));
+                if (character == null || !character.isAlive()) {
+                    continue;
+                }
+
+                int centerX = left + col * cellSize + cellSize / 2;
+                int centerY = top + row * cellSize + cellSize / 2;
+                g.setColor(character.getOwner() == 1 ? PLAYER_ONE : PLAYER_TWO);
+                g.fillOval(centerX - diameter / 2, centerY - diameter / 2, diameter, diameter);
+
+                String symbol = String.valueOf(character.getSymbol());
+                g.setColor(Color.WHITE);
+                g.drawString(symbol, centerX - metrics.stringWidth(symbol) / 2,
+                        centerY + (metrics.getAscent() - metrics.getDescent()) / 2);
+            }
         }
     }
 }
