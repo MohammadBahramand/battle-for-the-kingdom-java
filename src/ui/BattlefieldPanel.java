@@ -10,7 +10,10 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
 import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 /** Draws the current occupants of a battlefield. */
 public class BattlefieldPanel extends JPanel {
@@ -23,8 +26,12 @@ public class BattlefieldPanel extends JPanel {
     private static final Color GRID = new Color(164, 159, 146);
     private static final Color PLAYER_ONE = new Color(38, 76, 126);
     private static final Color PLAYER_TWO = new Color(151, 52, 54);
+    private static final Color SELECTED_CELL = new Color(255, 226, 151);
+
+    static final String SELECTED_POSITION_PROPERTY = "selectedPosition";
 
     private final Battlefield battlefield;
+    private Position selectedPosition;
 
     public BattlefieldPanel(Battlefield battlefield) {
         this.battlefield = battlefield;
@@ -34,27 +41,67 @@ public class BattlefieldPanel extends JPanel {
         getAccessibleContext().setAccessibleName("Battlefield");
         getAccessibleContext().setAccessibleDescription(
                 "8 by 8 board. Uppercase blue markers are Player 1; lowercase red markers are Player 2.");
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent event) {
+                if (SwingUtilities.isLeftMouseButton(event)) {
+                    selectCellAt(event.getX(), event.getY());
+                }
+            }
+        });
     }
 
-    @Override
-    protected void paintComponent(Graphics graphics) {
-        super.paintComponent(graphics);
+    GameCharacter getSelectedCharacter() {
+        if (selectedPosition == null) {
+            return null;
+        }
+        GameCharacter character = battlefield.getCharacterAt(selectedPosition);
+        return character != null && character.isAlive() ? character : null;
+    }
 
+    private void selectCellAt(int x, int y) {
+        BoardLayout layout = boardLayout();
+        int relativeX = x - layout.left();
+        int relativeY = y - layout.top();
+        int size = BOARD_SIZE * layout.cellSize();
+        if (relativeX < 0 || relativeY < 0 || relativeX >= size || relativeY >= size) {
+            return;
+        }
+
+        Position previous = selectedPosition;
+        selectedPosition = new Position(relativeY / layout.cellSize(), relativeX / layout.cellSize());
+        firePropertyChange(SELECTED_POSITION_PROPERTY, previous, selectedPosition);
+        repaint();
+    }
+
+    private BoardLayout boardLayout() {
         Insets insets = getInsets();
         int availableWidth = getWidth() - insets.left - insets.right
                 - 2 * PADDING - COORDINATE_SPACE;
         int availableHeight = getHeight() - insets.top - insets.bottom
                 - 2 * PADDING - COORDINATE_SPACE;
-        int cellSize = Math.min(availableWidth, availableHeight) / BOARD_SIZE;
-        if (cellSize <= 0) {
-            return;
-        }
-
+        int cellSize = Math.max(0, Math.min(availableWidth, availableHeight) / BOARD_SIZE);
         int boardSize = cellSize * BOARD_SIZE;
         int left = insets.left + PADDING + COORDINATE_SPACE
                 + (availableWidth - boardSize) / 2;
         int top = insets.top + PADDING + COORDINATE_SPACE
                 + (availableHeight - boardSize) / 2;
+        return new BoardLayout(left, top, cellSize);
+    }
+
+    private record BoardLayout(int left, int top, int cellSize) {}
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        BoardLayout layout = boardLayout();
+        int cellSize = layout.cellSize();
+        if (cellSize == 0) {
+            return;
+        }
+        int boardSize = BOARD_SIZE * cellSize;
+        int left = layout.left();
+        int top = layout.top();
 
         Graphics2D g = (Graphics2D) graphics.create();
         try {
@@ -64,6 +111,12 @@ public class BattlefieldPanel extends JPanel {
                     g.fillRect(left + col * cellSize, top + row * cellSize,
                             cellSize, cellSize);
                 }
+            }
+
+            if (selectedPosition != null) {
+                g.setColor(SELECTED_CELL);
+                g.fillRect(left + selectedPosition.col() * cellSize,
+                        top + selectedPosition.row() * cellSize, cellSize, cellSize);
             }
 
             g.setColor(GRID);
